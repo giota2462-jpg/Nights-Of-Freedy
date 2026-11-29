@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Nights Of Freedy FD APK
 
 on:
   workflow_dispatch:
@@ -39,7 +39,6 @@ jobs:
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
 
-          # Αν το index.html είναι μέσα σε υποφάκελο, προσαρμόζουμε το www
           WEB_DIR="../extracted_app"
           if [ ! -f "$WEB_DIR/index.html" ]; then
             FOUND_INDEX=$(find ../extracted_app -maxdepth 3 -name "index.html" | head -n 1)
