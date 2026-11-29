@@ -1,0 +1,68 @@
+name: Build Nights Of Freedy FD APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Extract NightsOfFreedyFD.zip
+        run: |
+          mkdir -p extracted_app
+          unzip -o NightsOfFreedyFD.zip -d extracted_app
+
+      - name: Prepare Capacitor wrapper
+        run: |
+          mkdir -p wrapper
+          cd wrapper
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+
+          WEB_DIR="../extracted_app"
+          if [ ! -f "$WEB_DIR/index.html" ]; then
+            FOUND_INDEX=$(find ../extracted_app -maxdepth 3 -name "index.html" | head -n 1)
+            if [ -n "$FOUND_INDEX" ]; then
+              WEB_DIR=$(dirname "$FOUND_INDEX")
+            fi
+          fi
+
+          npx cap init "Nights Of Freedy FD" "com.nightsoffreedy.fd" --web-dir "$WEB_DIR"
+          npx cap add android
+
+      - name: Build Debug APK
+        run: |
+          cd wrapper/android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Rename and stage APK
+        run: |
+          mkdir -p dist-apk
+          cp "wrapper/android/app/build/outputs/apk/debug/app-debug.apk" "dist-apk/Nights Of Freedy FD.apk"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nights-Of-Freedy-FD-APK
+          path: dist-apk/Nights Of Freedy FD.apk
